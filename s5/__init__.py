@@ -91,13 +91,17 @@ class RuntimeError_(Exception):
     pass
 
 
+def tokenize_word(word):
+    """Return the TokenType for ``word``, or None if it is ignorable text."""
+    return WORD_MAP.get(word)
+
+
 def tokenize(source):
     tokens = []
     for word in source.split():
-        token = WORD_MAP.get(word)
-        if token is None:
-            raise TokenizerError_(f"unknown token: {word!r}")
-        tokens.append(token)
+        token = tokenize_word(word)
+        if token is not None:
+            tokens.append(token)
     return tokens
 
 
@@ -106,10 +110,9 @@ def tokenize_files(file_paths):
         with open(path, encoding="utf-8-sig") as f:
             for line in f:
                 for word in line.split():
-                    token = WORD_MAP.get(word)
-                    if token is None:
-                        raise TokenizerError_(f"unknown token: {word!r}")
-                    yield token
+                    token = tokenize_word(word)
+                    if token is not None:
+                        yield token
 
 
 class Parser:

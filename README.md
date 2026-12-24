@@ -728,5 +728,9 @@ subroutine definitions (`Sets' Sets' ... Sets'`) on their own lines, and subrout
 bodies indented. This produces a canonical formatted view of any valid s5 program,
 useful for reading or diffing.
 
+## 9archive
+
+**Standard archive format (`9archive`).** S5's standard archive format is `9archive`, whose `.9ar` files are themselves valid, nonempty S5 programs: rotating a file by 0°, 90°, 180°, or 270° runs one of up to four member programs, and no orientation is an empty no-op. An archive stores no metadata — `9archive pack` and `9archive extract` take the member filenames on the command line, while nesting adds one `9` to the extension per level (`.9ar`, `.99ar`, `.999ar`, …), allowing lossless archives of more than four files with no header. Because the format is plain S5 text, `python -m s5 bundle.9ar` runs it directly, and `python -m ninearchive` is the reference packer/extractor.
+
 ## Quine
 I dare you to try this.

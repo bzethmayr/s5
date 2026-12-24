@@ -31,8 +31,8 @@ class TestTokenizerAdversarial:
 
     def test_whitespace_only(self):
         out, err, rc = run("   \t\n  \r\n  ")
-        assert rc != 0
-        assert "parity mismatch" in out
+        assert rc == 0
+        assert out == "finished"
 
 
 class TestParserAdversarial:

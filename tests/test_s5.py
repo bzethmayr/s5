@@ -3,9 +3,11 @@ import sys
 from pathlib import Path
 import pytest
 from s5 import (
-    tokenize, Parser, Executor, SubroutineSet, LineSet, set_value, S5Set,
+    tokenize, tokenize_files, Parser, Executor, SubroutineSet, LineSet, set_value, S5Set,
     RuntimeError_, Instruction, Opcode, Address, AddressType, int_to_s5set,
 )
+from s5.binary import decode_tokens
+from s5.cli import _tokenize_text, _tokenize_files_auto
 
 HERE = Path(__file__).parent
 ROOT = HERE.parent
@@ -90,9 +92,45 @@ def test_c_undefined():
     assert "C is undefined" in out
 
 
-def test_bad_token():
+def test_non_tokens_are_ignored():
     out, err, rc = run("S foo")
-    assert "unknown token" in out
+    assert out == "finished"
+    assert rc == 0
+
+    program = "Set sets Set's sets Set's sets set set's'"
+    expected = tokenize(program)
+    src = "teS tes xyz " + program
+    assert tokenize(src) == expected
+    assert list(_tokenize_text(src.encode())) == expected
+
+    path = HERE / "_test_ignored.s5"
+    path.write_text(src, encoding="utf-8")
+    try:
+        assert list(tokenize_files([path])) == expected
+        assert list(_tokenize_files_auto([path])) == expected
+
+        p = subprocess.run(
+            [sys.executable, "-m", "s5", str(path)],
+            capture_output=True, text=True, cwd=str(ROOT))
+        assert p.stdout.strip() == "2"
+        assert p.returncode == 0
+
+        target = HERE / "_test_ignored.s5b"
+        try:
+            p = subprocess.run(
+                [sys.executable, "-m", "s5", "-c", str(target), str(path)],
+                capture_output=True, text=True, cwd=str(ROOT))
+            assert p.returncode == 0
+            assert list(decode_tokens(target.read_bytes())) == expected
+        finally:
+            if target.exists():
+                target.unlink()
+    finally:
+        path.unlink()
+
+    out, err, rc = run(src)
+    assert out == "2\nfinished"
+    assert rc == 0
 
 
 def test_incomplete_instr():

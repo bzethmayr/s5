@@ -5,7 +5,7 @@ import sys
 _COMPILE_FALLBACK = object()
 
 from s5 import (
-    WORD_MAP,
+    tokenize_word,
     Executor,
     Parser,
     RuntimeError_,
@@ -14,7 +14,6 @@ from s5 import (
     decode_tokens,
     encode_tokens,
     sniff,
-    tokenize,
 )
 
 
@@ -56,19 +55,44 @@ def _do_compile(src_or_bin, files):
         sys.exit(1)
 
 
+_TEXT_CHARS = frozenset("Sset' \t\r\n")
+
+
+def _is_binary_data(data):
+    """Detect s5b payloads without misclassifying text starting with other letters."""
+    if not data or not sniff(data[0]):
+        return False
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        return True
+    if any(ord(ch) < 32 and ch not in "\t\r\n" for ch in text):
+        return True
+    if all(ch in _TEXT_CHARS for ch in text):
+        try:
+            list(decode_tokens(data))
+            return True
+        except TokenizerError_:
+            return False
+    return False
+
+
+def _tokenize_text(data):
+    for word in data.decode("utf-8-sig").split():
+        token = tokenize_word(word)
+        if token is not None:
+            yield token
+
+
 def _tokenize_files_auto(paths):
     for path in paths:
         with open(path, "rb") as f:
             data = f.read()
-        if data and sniff(data[0]):
+        ext = os.path.splitext(path)[1].lower()
+        if ext == ".s5b" or (ext != ".s5" and _is_binary_data(data)):
             yield from decode_tokens(data)
         else:
-            text = data.decode("utf-8-sig")
-            for word in text.split():
-                token = WORD_MAP.get(word)
-                if token is None:
-                    raise TokenizerError_(f"unknown token: {word!r}")
-                yield token
+            yield from _tokenize_text(data)
 
 
 def main():
@@ -154,18 +178,14 @@ def main():
         token_stream = _tokenize_files_auto(args.files)
     else:
         raw = sys.stdin.buffer.read()
-        if raw and sniff(raw[0]):
+        if _is_binary_data(raw):
             try:
                 token_stream = list(decode_tokens(raw))
             except TokenizerError_ as e:
                 print(f"tokenizer error: {e}", file=sys.stderr)
                 sys.exit(1)
         else:
-            try:
-                token_stream = tokenize(raw.decode("utf-8-sig"))
-            except TokenizerError_ as e:
-                print(f"tokenizer error: {e}", file=sys.stderr)
-                sys.exit(1)
+            token_stream = list(_tokenize_text(raw))
 
     parser = Parser(token_stream)
     try:

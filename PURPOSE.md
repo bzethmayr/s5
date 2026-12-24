@@ -17,3 +17,8 @@ Minor features:
 * No integer arithmetic[\*](./ARITHMETIC.md)
    * the language is, however, based loosely on the fundamental definition of number.
  * Concatenative, sometimes.
+ * No archive metadata[\*](./ninearchive/README.md)
+    * `9archive` is the standard `.9ar` format: up to four programs, one per 90° rotation,
+      stored as ordinary S5 text so that `s5` runs the archive directly in every orientation.
+    * Filenames are supplied on both pack and extract; nesting adds a `9` to the extension
+      (`.9ar`, `.99ar`, ...) to carry more than four files without a header.

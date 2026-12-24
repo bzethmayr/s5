@@ -11,9 +11,17 @@ include = "s5"
 [[tool.poetry.packages]]
 include = "tools"
 
+[[tool.poetry.packages]]
+include = "rot90"
+
+[[tool.poetry.packages]]
+include = "ninearchive"
+
 [tool.poetry.scripts]
 s5 = "s5.__main__:main"
 md-to-mw = "tools.md_to_mw:main"
+rot90 = "rot90.cli:main"
+9archive = "ninearchive.cli:main"
 
 [tool.poetry.dependencies]
 python = "^3.8"
